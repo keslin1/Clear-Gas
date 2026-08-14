@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#01141F">
+<title>ClearGas · Espas Livrè</title>
+<link rel="icon" href="assets/cleargas.jpg">
+<link rel="stylesheet" href="cleargas-theme.css">
+<link rel="stylesheet" href="livreur.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ============ PIN LOCK ============ -->
+  <div id="pinScreen" class="pin-screen" style="transition:opacity .2s;">
+    <div class="statusbar" style="width:100%; padding:0;"><span></span><span></span></div>
+    <div style="margin-top:10px;">
+      <div class="clock" id="pinClock">--:--</div>
+      <div class="date" id="pinDate">—</div>
+    </div>
+    <div class="gauge-ring" style="margin-top:6px;">
+      <div class="gauge-ring__inner"><img src="assets/cleargas.jpg" alt="ClearGas"></div>
+    </div>
+    <div class="name">Livrè</div>
+    <div class="role-tag">Espas Teren</div>
+    <div class="prompt">Antre kòd 4 chif la</div>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="keypad">
+      <button data-key="1">1</button>
+      <button data-key="2">2<small>ABC</small></button>
+      <button data-key="3">3<small>DEF</small></button>
+      <button data-key="4">4<small>GHI</small></button>
+      <button data-key="5">5<small>JKL</small></button>
+      <button data-key="6">6<small>MNO</small></button>
+      <button data-key="7">7<small>PQRS</small></button>
+      <button data-key="8">8<small>TUV</small></button>
+      <button data-key="9">9<small>WXYZ</small></button>
+      <a class="ghost" href="index.html" style="border:none;background:transparent;color:rgba(255,255,255,.55);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none;">Retounen</a>
+      <button data-key="0">0</button>
+      <button class="ghost" data-key="back">⌫</button>
+    </div>
+    <div class="footer-signature">CLEARGAS · TERMINAL SID</div>
+  </div>
+
+  <!-- ============ APP CONTENT ============ -->
+  <div id="app-content" style="display:none;">
+
+    <div class="topbar">
+      <button class="topbar__back" onclick="cgLogout()">‹</button>
+      <div class="topbar__title">Nouvo antre teren<small>Espas Livrè · ClearGas</small></div>
+    </div>
+
+    <div class="container">
+
+      <!-- STEP A — Info kliyan -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="step-title">1 · Enfo kliyan</div>
+        <div class="field">
+          <label>Non konplè kliyan</label>
+          <input id="fClientName" type="text" placeholder="Ex: Jean Baptiste">
+        </div>
+        <div class="field">
+          <label>Nimewo telefòn / WhatsApp</label>
+          <input id="fClientPhone" type="tel" placeholder="Ex: 3712 3456">
+        </div>
+        <div class="field">
+          <label>Kapasite bonbòn</label>
+          <select id="fBottleSize">
+            <option value="25">25 lb</option>
+            <option value="50">50 lb</option>
+            <option value="100">100 lb</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Nòt (opsyonèl)</label>
+          <textarea id="fNote" rows="2" placeholder="Detay adisyonèl sou kay la, aksè, elatriye"></textarea>
+        </div>
+      </div>
+
+      <!-- STEP B — GPS -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="step-title">2 · Pozisyon GPS</div>
+        <div id="gpsEmpty" class="capture-empty">
+          <div class="icon">📍</div>
+          <p>Klike pou kaptire kowòdone GPS kote ou ye a</p>
+        </div>
+        <div id="gpsResult" style="display:none;">
+          <div class="gps-line"><span>Latitid</span><b id="gpsLat">—</b></div>
+          <div class="gps-line"><span>Lonjitid</span><b id="gpsLng">—</b></div>
+          <div class="gps-line"><span>Presizyon</span><b id="gpsAcc">—</b></div>
+          <a id="gpsMapLink" href="#" target="_blank" class="map-link">Wè sou Google Maps ↗</a>
+        </div>
+        <button class="btn btn-primary" id="btnGps" style="margin-top:12px;">📍 Kaptire pozisyon GPS</button>
+      </div>
+
+      <!-- STEP C — Photo -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="step-title">3 · Foto fasad kay la</div>
+        <div id="photoEmpty" class="capture-empty">
+          <div class="icon">📷</div>
+          <p>Pran oswa ajoute yon foto fasad kay kliyan an</p>
+        </div>
+        <img id="photoPreview" style="display:none; width:100%; border-radius:14px; margin-top:8px;">
+        <input type="file" id="fPhoto" accept="image/*" capture="environment" style="display:none;">
+        <button class="btn btn-primary" id="btnPhoto" style="margin-top:12px;">📷 Pran foto</button>
+      </div>
+
+      <!-- STEP D — Send -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="step-title">4 · Voye bay sekretè a</div>
+        <p class="hint">Mesaj la ap prepare otomatikman ak non kliyan, telefòn, kowòdone GPS ak lyen Google Maps, epi l ap louvri WhatsApp sou nimewo sekretè a (+509 32 32 8311).</p>
+        <button class="btn btn-green" id="btnWhatsapp">🟢 Voye sou WhatsApp</button>
+        <button class="btn btn-outline" id="btnPdf" style="margin-top:10px;">📄 Jenere PDF (si WhatsApp pa disponib)</button>
+        <p class="hint" style="margin-top:8px;">Si telefòn nan pa gen WhatsApp enstale, itilize opsyon PDF la epi pataje fichye a dirèkteman ak sekretè a apre.</p>
+      </div>
+
+      <button class="btn btn-ghost" id="btnReset">↺ Kòmanse yon nouvo antre</button>
+      <div style="height:20px;"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="cleargas-core.js"></script>
+<script src="livreur.js"></script>
+</body>
+</html>

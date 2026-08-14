@@ -1,0 +1,229 @@
+/* ============================================================
+   CLEARGAS — Shared Design System
+   Palette: cerulean blue / deep navy / propane green / white
+   Signature: the pressure-gauge ring (used on the PIN lock,
+   status badges and progress indicators) — a visual nod to a
+   propane tank gauge, ClearGas's core object.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --navy-950:#01141F;
+  --navy-900:#012A4A;
+  --navy-800:#0B3A5E;
+  --cerulean-600:#0087B3;
+  --cerulean-500:#00A9C7;
+  --cerulean-400:#3FC6DE;
+  --green-600:#1F8248;
+  --green-500:#2E9E5B;
+  --green-300:#8FE0B4;
+  --white:#FFFFFF;
+  --mist:#EAF6F7;
+  --ink:#06141C;
+  --ink-soft:#4A6572;
+  --danger:#E15252;
+  --warn:#E0A63A;
+
+  --font-display:'Space Grotesk', 'Inter', sans-serif;
+  --font-body:'Inter', sans-serif;
+
+  --radius-s:10px;
+  --radius-m:16px;
+  --radius-l:26px;
+  --radius-round:999px;
+
+  --shadow-card: 0 12px 30px -14px rgba(1,20,31,.45);
+  --shadow-pop: 0 20px 45px -18px rgba(1,20,31,.6);
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0;
+  font-family:var(--font-body);
+  background:var(--navy-950);
+  color:var(--white);
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+}
+h1,h2,h3,h4,.font-display{ font-family:var(--font-display); letter-spacing:.01em; }
+button{ font-family:inherit; }
+a{ color:inherit; }
+::selection{ background:var(--cerulean-500); color:var(--navy-950); }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+}
+
+/* ---------- App shell ---------- */
+.app-shell{
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(0,169,199,.28), transparent 60%),
+    linear-gradient(180deg, var(--navy-950), #001320 60%, var(--navy-950));
+}
+
+.statusbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 20px 0; font-size:12px; color:rgba(255,255,255,.55);
+}
+
+/* ---------- Gauge ring (signature element) ---------- */
+.gauge-ring{
+  --ring-size:118px;
+  width:var(--ring-size); height:var(--ring-size);
+  border-radius:50%;
+  padding:5px;
+  background: conic-gradient(from -90deg, var(--green-500) 0deg, var(--cerulean-500) 200deg, rgba(255,255,255,.12) 200deg 360deg);
+  display:flex; align-items:center; justify-content:center;
+  margin:0 auto;
+  box-shadow:var(--shadow-pop);
+}
+.gauge-ring__inner{
+  width:100%; height:100%; border-radius:50%;
+  background:var(--navy-900);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+  border:2px solid rgba(255,255,255,.08);
+}
+.gauge-ring__inner img{ width:78%; height:78%; object-fit:contain; border-radius:50%; }
+
+/* ---------- PIN lock ---------- */
+.pin-screen{
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  padding:28px 24px 34px; gap:18px; text-align:center;
+}
+.pin-screen .clock{ font-family:var(--font-display); font-size:44px; font-weight:600; margin-top:4px; }
+.pin-screen .date{ color:rgba(255,255,255,.55); font-size:13px; margin-top:-8px; }
+.pin-screen .name{ font-size:22px; font-weight:700; margin-top:6px; }
+.pin-screen .role-tag{
+  font-size:11px; letter-spacing:.14em; color:var(--cerulean-400); text-transform:uppercase; font-weight:600;
+}
+.pin-screen .prompt{ color:rgba(255,255,255,.6); font-size:13px; margin-top:6px; }
+
+.pin-dots{ display:flex; gap:14px; margin:6px 0 4px; }
+.pin-dots span{
+  width:12px; height:12px; border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.4);
+  background:transparent; transition:background .15s, border-color .15s, transform .15s;
+}
+.pin-dots span.filled{ background:var(--cerulean-500); border-color:var(--cerulean-500); transform:scale(1.1); }
+.pin-dots.shake{ animation:shake .32s; }
+.pin-dots.error span.filled{ background:var(--danger); border-color:var(--danger); }
+@keyframes shake{
+  0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-8px); } 75%{ transform:translateX(8px); }
+}
+
+.keypad{
+  display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+  width:100%; max-width:320px; margin-top:auto;
+}
+.keypad button{
+  aspect-ratio:1; border-radius:50%; border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.06); color:var(--white);
+  font-size:24px; font-weight:600; font-family:var(--font-display);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  -webkit-tap-highlight-color:transparent;
+}
+.keypad button small{ font-size:9px; color:rgba(255,255,255,.4); font-weight:500; letter-spacing:.08em; }
+.keypad button:active{ background:rgba(0,169,199,.35); transform:scale(.96); }
+.keypad button.ghost{ background:transparent; border:none; color:rgba(255,255,255,.55); font-size:15px; font-weight:600; }
+
+.footer-signature{
+  text-align:center; font-size:10px; letter-spacing:.12em; color:rgba(255,255,255,.35);
+  text-transform:uppercase; padding:14px 0 6px;
+}
+
+/* ---------- Menu (card list) ---------- */
+.menu-header{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:26px 24px 6px; text-align:center; }
+.menu-header .name{ font-size:20px; font-weight:700; }
+.menu-header .sub{ font-size:12px; letter-spacing:.1em; color:var(--cerulean-400); text-transform:uppercase; font-weight:600; }
+
+.menu-list{ display:flex; flex-direction:column; gap:12px; padding:22px 18px; flex:1; }
+.menu-card{
+  display:flex; align-items:center; gap:14px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:var(--radius-m);
+  padding:16px 16px;
+  text-decoration:none; color:var(--white);
+}
+.menu-card__icon{
+  width:44px; height:44px; border-radius:12px; flex:none;
+  display:flex; align-items:center; justify-content:center; font-size:20px;
+}
+.menu-card__title{ font-weight:700; font-size:15px; }
+.menu-card__sub{ font-size:12px; color:rgba(255,255,255,.55); margin-top:2px; }
+.menu-card__chev{ margin-left:auto; color:rgba(255,255,255,.35); font-size:18px; }
+.menu-card:active{ background:rgba(255,255,255,.1); }
+
+/* ---------- Generic UI ---------- */
+.container{ padding:18px; max-width:560px; margin:0 auto; width:100%; }
+
+.btn{
+  border:none; border-radius:var(--radius-round); padding:15px 20px;
+  font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; cursor:pointer;
+}
+.btn-primary{ background:linear-gradient(135deg, var(--cerulean-500), var(--cerulean-600)); color:var(--white); }
+.btn-green{ background:linear-gradient(135deg, var(--green-500), var(--green-600)); color:var(--white); }
+.btn-ghost{ background:rgba(255,255,255,.08); color:var(--white); border:1px solid rgba(255,255,255,.14); }
+.btn-outline{ background:transparent; color:var(--cerulean-400); border:1.5px solid var(--cerulean-500); }
+.btn:disabled{ opacity:.45; }
+.btn:active{ transform:scale(.98); }
+
+.field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+.field label{ font-size:12px; font-weight:600; color:rgba(255,255,255,.6); letter-spacing:.02em; }
+.field input, .field textarea, .field select{
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+  border-radius:var(--radius-s); padding:13px 14px; color:var(--white); font-size:15px;
+}
+.field input:focus, .field textarea:focus, .field select:focus{
+  outline:2px solid var(--cerulean-500); outline-offset:1px; border-color:transparent;
+}
+.field input::placeholder, .field textarea::placeholder{ color:rgba(255,255,255,.35); }
+
+.card{
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+  border-radius:var(--radius-m); padding:16px; box-shadow:var(--shadow-card);
+}
+
+.badge{ display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; padding:5px 10px; border-radius:var(--radius-round); letter-spacing:.02em; }
+.badge-green{ background:rgba(46,158,91,.18); color:var(--green-300); }
+.badge-warn{ background:rgba(224,166,58,.18); color:var(--warn); }
+.badge-danger{ background:rgba(225,82,82,.18); color:#FFB3B3; }
+
+.topbar{
+  display:flex; align-items:center; gap:12px; padding:16px 18px;
+  border-bottom:1px solid rgba(255,255,255,.08); position:sticky; top:0;
+  background:rgba(1,20,31,.85); backdrop-filter:blur(10px); z-index:10;
+}
+.topbar__back{ width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.08); border:none; color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center; }
+.topbar__title{ font-weight:700; font-size:16px; }
+.topbar__title small{ display:block; font-weight:500; font-size:11px; color:rgba(255,255,255,.5); }
+
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translateX(-50%);
+  background:var(--navy-800); border:1px solid rgba(255,255,255,.15);
+  padding:12px 18px; border-radius:var(--radius-round); font-size:13px; font-weight:600;
+  box-shadow:var(--shadow-pop); z-index:100; display:flex; align-items:center; gap:8px;
+  opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+}
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
+.toast.success{ border-color:var(--green-500); }
+.toast.error{ border-color:var(--danger); }
+
+.spinner{
+  width:16px; height:16px; border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.3); border-top-color:var(--white);
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+.empty-state{ text-align:center; padding:40px 20px; color:rgba(255,255,255,.5); }
+.empty-state .icon{ font-size:34px; margin-bottom:10px; }

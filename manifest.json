@@ -1,0 +1,12 @@
+{
+  "name": "ClearGas Business Suite",
+  "short_name": "ClearGas",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#01141F",
+  "theme_color": "#01141F",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "assets/cleargas.jpg", "sizes": "800x800", "type": "image/jpeg", "purpose": "any maskable" }
+  ]
+}

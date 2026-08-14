@@ -1,0 +1,23 @@
+.step-title{
+  font-family:var(--font-display); font-weight:700; font-size:13px;
+  letter-spacing:.04em; text-transform:uppercase; color:var(--cerulean-400);
+  margin-bottom:12px;
+}
+.capture-empty{ text-align:center; padding:22px 10px; color:rgba(255,255,255,.5); }
+.capture-empty .icon{ font-size:30px; margin-bottom:8px; }
+.capture-empty p{ font-size:13px; margin:0; }
+
+.gps-line{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:9px 0; border-bottom:1px solid rgba(255,255,255,.08); font-size:14px;
+}
+.gps-line:last-of-type{ border-bottom:none; }
+.gps-line span{ color:rgba(255,255,255,.55); }
+.gps-line b{ font-family:var(--font-display); font-weight:600; }
+
+.map-link{
+  display:inline-block; margin-top:10px; font-size:13px; font-weight:700;
+  color:var(--green-300); text-decoration:none;
+}
+
+.hint{ font-size:12.5px; color:rgba(255,255,255,.55); line-height:1.5; margin:0 0 12px; }
