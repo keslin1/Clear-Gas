@@ -176,9 +176,11 @@ function cgDaysUntil(iso) {
   return Math.round((target - now) / 86400000);
 }
 
-/** Detèmine si yon pwofil kliyan konplè (non, tel, whatsapp, nif, lyen GPS, foto) */
+/** Detèmine si yon pwofil kliyan konplè.
+    WhatsApp rete OBLIGATWA (se li ki pi enpòtan pou kontakte kliyan).
+    Telefòn (òdinè) ak NIF se OPSYONÈL — yo pa anpeche pwofil la konplè. */
 function cgIsProfileComplete(c) {
-  return !!(c.fullName && c.phone && c.whatsapp && c.nif && c.gpsLink && c.photo);
+  return !!(c.fullName && c.whatsapp && c.gpsLink && c.photo);
 }
 
 /** Achat ki pi resan an (pou kalkile pwochen dat remiz) */

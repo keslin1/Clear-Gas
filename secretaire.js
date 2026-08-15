@@ -157,7 +157,7 @@ function renderClientList() {
           <div class="cmeta">${statusBadge}${dueBadge}<span>${p ? p.bottleSize + ' lb' : ''}</span></div>
         </div>
         <div class="client-actions">
-          ${c.phone ? `<button class="wa-btn" data-wa="${c.id}">🟢</button>` : ''}
+          ${(c.whatsapp || c.phone) ? `<button class="wa-btn" data-wa="${c.id}">🟢</button>` : ''}
         </div>
       </div>
     `;
@@ -207,7 +207,23 @@ document.getElementById('sfPhotoInput').addEventListener('change', (e) => {
     img.src = window._sheetPhoto;
     img.style.display = 'block';
     document.getElementById('sheetPhotoEmpty').style.display = 'none';
-    cgToast('Foto ajoute ✓', 'success');
+
+    // Si w ap modifye yon kliyan ki deja anrejistre, sove foto a IMEDYATMAN
+    // (menm jan ak acha yo) — konsa li pa depann de bouton "Anrejistre" a
+    // e li pa ka pèdi si sekretè a sòti san l pa peze l.
+    const existing = cgGetClients().find(x => x.id === editingClientId);
+    if (existing) {
+      existing.photo = compressed;
+      const saved = cgUpsertClient(existing);
+      if (!saved) {
+        cgToast('Pa gen ase espas pou anrejistre — foto a twò gwo. Eseye yon lòt foto.', 'error');
+        return;
+      }
+      renderAll();
+      cgToast('Foto mete ajou ✓', 'success');
+    } else {
+      cgToast('Foto ajoute — peze "Anrejistre" pou konfime pwofil la ✓', 'default');
+    }
   };
   reader.readAsDataURL(file);
 });
