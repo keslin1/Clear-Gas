@@ -3,12 +3,9 @@
    ============================================================ */
 
 const CLEARGAS = {
-  SECRETARY_WHATSAPP: '50932328311', // +509 32 32 8311 (san + ak espas)
   STORAGE_KEYS: {
     clients: 'cleargas_clients',
-    terrain: 'cleargas_terrain_entries',
-    session: 'cleargas_session',
-    validations: 'cleargas_validations'
+    session: 'cleargas_session'
   }
 };
 
@@ -179,9 +176,9 @@ function cgDaysUntil(iso) {
   return Math.round((target - now) / 86400000);
 }
 
-/** Detèmine si yon pwofil kliyan konplè (non, tel, whatsapp, nif, GPS, foto) */
+/** Detèmine si yon pwofil kliyan konplè (non, tel, whatsapp, nif, lyen GPS, foto) */
 function cgIsProfileComplete(c) {
-  return !!(c.fullName && c.phone && c.whatsapp && c.nif && c.gps && c.gps.lat && c.photo);
+  return !!(c.fullName && c.phone && c.whatsapp && c.nif && c.gpsLink && c.photo);
 }
 
 /** Achat ki pi resan an (pou kalkile pwochen dat remiz) */
@@ -250,6 +247,22 @@ function cgToggleRemise(clientId, purchaseId) {
   cgSaveClients(list);
 }
 
+/** Total lavant mwa aktyèl la (an HTG), pou TOUT kliyan konfonn.
+    Kalkile an dirèk apati istorik acha yo — donk li "reyinisyalize"
+    otomatikman li menm chak fwa yon nouvo mwa kòmanse. */
+function cgMonthlySales() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  let total = 0;
+  cgGetClients().forEach(c => {
+    (c.purchases || []).forEach(p => {
+      const d = new Date(p.date);
+      if (d.getFullYear() === y && d.getMonth() === m) total += Number(p.total) || 0;
+    });
+  });
+  return total;
+}
+
 function cgGetClients() {
   return JSON.parse(localStorage.getItem(CLEARGAS.STORAGE_KEYS.clients) || '[]');
 }
@@ -268,16 +281,6 @@ function cgDeleteClient(id) {
   cgSaveClients(cgGetClients().filter(c => c.id !== id));
 }
 
-function cgGetTerrainEntries() {
-  return JSON.parse(localStorage.getItem(CLEARGAS.STORAGE_KEYS.terrain) || '[]');
-}
-function cgSaveTerrainEntries(list) {
-  localStorage.setItem(CLEARGAS.STORAGE_KEYS.terrain, JSON.stringify(list));
-}
-function cgRemoveTerrainEntry(id) {
-  cgSaveTerrainEntries(cgGetTerrainEntries().filter(e => e.id !== id));
-}
-
 /** Netwaye yon nimewo telefòn pou fòma entènasyonal WhatsApp (default Ayiti +509) */
 function cgWhatsappNumber(phone) {
   let digits = String(phone || '').replace(/\D/g, '');
@@ -291,55 +294,80 @@ function cgWhatsappLink(phone, text) {
 }
 
 /* ============================================================
-   Popup obligatwa pou "enstale" aplikasyon an (tankou yon app natif)
+   Popup "enstale" aplikasyon an — parèt YON SÈL FWA (rekòd nan
+   localStorage), epi voye dirèkteman sou secretaire.html apre.
    Rele cgInstallGate() sèlman sou paj dakèy la (index.html).
    ============================================================ */
+const CG_INSTALL_SEEN_KEY = 'cleargas_install_seen';
+
 function cgInstallGate() {
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const overlay = document.getElementById('installOverlay');
   if (!overlay) return;
-  if (isStandalone) { overlay.style.display = 'none'; return; }
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const alreadySeen = localStorage.getItem(CG_INSTALL_SEEN_KEY) === '1';
+
+  if (isStandalone || alreadySeen) {
+    window.location.replace('secretaire.html');
+    return;
+  }
+
+  // Enrejistre service worker la — Chrome/Android bezwen sa pou l konsidere
+  // aplikasyon an "enstalab" e pou l deklanche demand enstalasyon reyèl la.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 
   overlay.style.display = 'flex';
   let deferredPrompt = null;
-  const nativeBtn = document.getElementById('installBtnNative');
-  const manualBtn = document.getElementById('installBtnManual');
-  const iosSteps = document.getElementById('installStepsIOS');
-  const androidSteps = document.getElementById('installStepsAndroid');
-
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (isIOS && iosSteps) iosSteps.style.display = 'block';
-  else if (androidSteps) androidSteps.style.display = 'block';
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    if (nativeBtn) nativeBtn.style.display = 'flex';
+  });
+  window.addEventListener('appinstalled', () => {
+    localStorage.setItem(CG_INSTALL_SEEN_KEY, '1');
   });
 
-  if (nativeBtn) {
-    nativeBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isAndroid = /android/i.test(navigator.userAgent);
+
+  const installBtn = document.getElementById('installBtn');
+  const manualBox = document.getElementById('installManual');
+  const manualText = document.getElementById('installManualText');
+  const manualContinue = document.getElementById('installManualContinue');
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        // Chrome/Android — fenèt reyèl Google a
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        localStorage.setItem(CG_INSTALL_SEEN_KEY, '1');
+        window.location.href = 'secretaire.html';
+        return;
+      }
+
+      // Pa gen demand otomatik disponib (iOS, oswa Chrome poko fin evalye
+      // aplikasyon an "enstalab"). Montre etap manyèl yo apwopriye a platfòm nan.
+      installBtn.style.display = 'none';
+      manualBox.style.display = 'flex';
+      if (isIOS) {
+        manualText.innerHTML = '1. Peze bouton <b>Pataje</b> ⬆️ anba nan Safari<br>2. Chwazi <b>"Ajoute sou ekran dakèy"</b><br>3. Peze <b>Ajoute</b> anwo dwat la';
+      } else if (isAndroid) {
+        manualText.innerHTML = '1. Peze meni ⋮ navigatè a (anwo dwat)<br>2. Chwazi <b>"Enstale app"</b> oswa <b>"Ajoute sou ekran dakèy"</b><br>3. Konfime enstalasyon an';
+      } else {
+        manualText.innerHTML = 'Louvri paj sa a sou telefòn ou (Chrome sou Android, oswa Safari sou iPhone) pou w ka enstale l tankou yon app.';
+      }
     });
   }
 
-  window.addEventListener('appinstalled', () => { overlay.style.display = 'none'; });
-
-  if (manualBtn) {
-    manualBtn.addEventListener('click', () => { overlay.style.display = 'none'; });
+  if (manualContinue) {
+    manualContinue.addEventListener('click', () => {
+      localStorage.setItem(CG_INSTALL_SEEN_KEY, '1');
+      window.location.href = 'secretaire.html';
+    });
   }
 }
 
-/* ---------- Validations (Manajè) ---------- */
-function cgGetValidations() {
-  return JSON.parse(localStorage.getItem(CLEARGAS.STORAGE_KEYS.validations) || '[]');
-}
-function cgAddValidation(record) {
-  const list = cgGetValidations();
-  list.unshift(record);
-  localStorage.setItem(CLEARGAS.STORAGE_KEYS.validations, JSON.stringify(list));
-  return record;
-}
