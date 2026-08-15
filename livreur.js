@@ -8,6 +8,18 @@ let gpsData = null;      // { lat, lng, acc, mapsLink }
 let photoFile = null;    // File object
 let photoDataUrl = null; // base64 preview / for PDF
 
+/* ---------- Live amount preview ---------- */
+function updateAmountPreview() {
+  const size = document.getElementById('fBottleSize').value;
+  const qty = Math.max(1, parseInt(document.getElementById('fQuantity').value, 10) || 1);
+  const total = cgPurchaseTotal(size, qty);
+  document.getElementById('amountPreview').textContent =
+    `Total: ${total.toLocaleString('fr-FR')} HTG (${size} lb × ${qty})`;
+}
+document.getElementById('fBottleSize').addEventListener('change', updateAmountPreview);
+document.getElementById('fQuantity').addEventListener('input', updateAmountPreview);
+updateAmountPreview();
+
 /* ---------- GPS ---------- */
 document.getElementById('btnGps').addEventListener('click', () => {
   const btn = document.getElementById('btnGps');
@@ -71,20 +83,21 @@ document.getElementById('fPhoto').addEventListener('change', (e) => {
 /* ---------- Validation ---------- */
 function validateEntry() {
   const name = document.getElementById('fClientName').value.trim();
-  const phone = document.getElementById('fClientPhone').value.trim();
   if (!name) { cgToast('Antre non kliyan an', 'error'); return false; }
-  if (!phone) { cgToast('Antre nimewo telefòn kliyan an', 'error'); return false; }
   if (!gpsData) { cgToast('Kaptire pozisyon GPS anvan', 'error'); return false; }
   if (!photoDataUrl) { cgToast('Ajoute foto fasad kay la anvan', 'error'); return false; }
   return true;
 }
 
 function currentEntry() {
+  const bottleSize = document.getElementById('fBottleSize').value;
+  const quantity = Math.max(1, parseInt(document.getElementById('fQuantity').value, 10) || 1);
   return {
     id: cgUid(),
     clientName: document.getElementById('fClientName').value.trim(),
-    clientPhone: document.getElementById('fClientPhone').value.trim(),
-    bottleSize: document.getElementById('fBottleSize').value,
+    bottleSize,
+    quantity,
+    amount: cgPurchaseTotal(bottleSize, quantity),
     note: document.getElementById('fNote').value.trim(),
     gps: gpsData,
     photo: photoDataUrl,
@@ -109,8 +122,8 @@ document.getElementById('btnWhatsapp').addEventListener('click', async () => {
   const lines = [
     `*NOUVO ANTRE TEREN — CLEARGAS*`,
     `👤 Kliyan: ${entry.clientName}`,
-    `📞 Telefòn: ${entry.clientPhone}`,
-    `🛢️ Bonbòn: ${entry.bottleSize} lb`,
+    `🛢️ Bonbòn: ${entry.bottleSize} lb × ${entry.quantity}`,
+    `💰 Total: ${entry.amount.toLocaleString('fr-FR')} HTG`,
     entry.note ? `📝 Nòt: ${entry.note}` : null,
     `📍 GPS: ${entry.gps.lat}, ${entry.gps.lng} (± ${entry.gps.acc} m)`,
     `🗺️ Kat: ${entry.gps.mapsLink}`,
@@ -159,13 +172,12 @@ document.getElementById('btnPdf').addEventListener('click', async () => {
     const pageW = doc.internal.pageSize.getWidth();
     let y = 50;
 
-    doc.setFillColor(1, 20, 31);
+    doc.setFillColor(31, 130, 72);
     doc.rect(0, 0, pageW, 90, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(20);
     doc.text('ClearGas — Antre Teren', 40, 50);
     doc.setFontSize(10);
-    doc.setTextColor(0, 169, 199);
     doc.text('Distribisyon Gaz Propàn · Sid, Ayiti', 40, 68);
 
     y = 120;
@@ -179,8 +191,8 @@ document.getElementById('btnPdf').addEventListener('click', async () => {
       y += 22;
     };
     row('Non kliyan:', entry.clientName);
-    row('Telefòn:', entry.clientPhone);
-    row('Bonbòn:', entry.bottleSize + ' lb');
+    row('Bonbòn:', `${entry.bottleSize} lb × ${entry.quantity}`);
+    row('Total:', `${entry.amount.toLocaleString('fr-FR')} HTG`);
     row('Nòt:', entry.note || '—');
     row('GPS:', `${entry.gps.lat}, ${entry.gps.lng} (± ${entry.gps.acc} m)`);
     row('Lyen kat:', entry.gps.mapsLink);
@@ -200,7 +212,6 @@ document.getElementById('btnPdf').addEventListener('click', async () => {
 
     const fileName = `ClearGas_${entry.clientName.replace(/\s+/g, '_')}.pdf`;
 
-    // Try native share first (lets the delivery agent pick WhatsApp directly)
     const pdfBlob = doc.output('blob');
     const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
@@ -221,9 +232,10 @@ document.getElementById('btnPdf').addEventListener('click', async () => {
 /* ---------- Reset ---------- */
 document.getElementById('btnReset').addEventListener('click', () => {
   document.getElementById('fClientName').value = '';
-  document.getElementById('fClientPhone').value = '';
   document.getElementById('fBottleSize').value = '25';
+  document.getElementById('fQuantity').value = '1';
   document.getElementById('fNote').value = '';
+  updateAmountPreview();
   gpsData = null;
   photoFile = null;
   photoDataUrl = null;

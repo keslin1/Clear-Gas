@@ -3,12 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#01141F">
+<meta name="theme-color" content="#1F8248">
 <title>ClearGas · Espas Manajè</title>
-<link rel="icon" href="assets/cleargas.jpg">
+<link rel="icon" href="cleargas.jpg">
 <link rel="stylesheet" href="cleargas-theme.css">
-<link rel="stylesheet" href="manager.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -16,13 +14,11 @@
   <!-- ============ PIN LOCK ============ -->
   <div id="pinScreen" class="pin-screen" style="transition:opacity .2s;">
     <div class="statusbar" style="width:100%; padding:0;"><span></span><span></span></div>
-    <div style="margin-top:10px;">
+    <div style="margin-top:6px;">
       <div class="clock" id="pinClock">--:--</div>
       <div class="date" id="pinDate">—</div>
     </div>
-    <div class="gauge-ring" style="margin-top:6px;">
-      <div class="gauge-ring__inner"><img src="assets/cleargas.jpg" alt="ClearGas"></div>
-    </div>
+    <img class="brand-logo" src="cleargas.jpg" alt="ClearGas" style="width:64px; height:64px; margin:2px auto 0;">
     <div class="name">Manajè</div>
     <div class="role-tag">Espas Sipèvizyon</div>
     <div class="prompt">Antre kòd 4 chif la</div>
@@ -37,72 +33,31 @@
       <button data-key="7">7<small>PQRS</small></button>
       <button data-key="8">8<small>TUV</small></button>
       <button data-key="9">9<small>WXYZ</small></button>
-      <a class="ghost" href="index.html" style="border:none;background:transparent;color:rgba(255,255,255,.55);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none;">Retounen</a>
+      <a class="ghost" href="index.html" style="border:none;background:transparent;color:var(--ink-soft);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none;">Retounen</a>
       <button data-key="0">0</button>
       <button class="ghost" data-key="back">⌫</button>
     </div>
     <div class="footer-signature">CLEARGAS · TERMINAL SID</div>
   </div>
 
-  <!-- ============ APP CONTENT ============ -->
+  <!-- ============ APP CONTENT (placeholder — logic pa la ankò) ============ -->
   <div id="app-content" style="display:none;">
-
     <div class="topbar">
       <button class="topbar__back" onclick="cgLogout()">‹</button>
-      <div class="topbar__title">Sipèvizyon<small>Espas Manajè · ClearGas</small></div>
+      <div class="topbar__title">Espas Manajè<small>ClearGas</small></div>
     </div>
-
-    <div class="container">
-
-      <!-- Global stats -->
-      <div class="stats-row">
-        <div class="stat-chip"><b id="statTotal">0</b><span>Kliyan</span></div>
-        <div class="stat-chip ok"><b id="statComplete">0</b><span>Konplè</span></div>
-        <div class="stat-chip warn"><b id="statIncomplete">0</b><span>Enkonplè</span></div>
-        <div class="stat-chip danger"><b id="statDue">0</b><span>Pou remiz</span></div>
-      </div>
-
-      <!-- Validation card -->
-      <div class="card validation-card">
-        <div class="step-title">✅ Validasyon dosye final</div>
-        <p class="hint">Fichye final la ap gen tout pwofil kliyan konplè yo, ansanm ak yon paj rezime pou dosye a. Pwofil enkonplè yo ap parèt apa kòm avètisman.</p>
-        <div id="lastValidation" class="last-validation"></div>
-        <button class="btn btn-green" id="btnValidate">✅ Valide & telechaje dosye final</button>
-      </div>
-
-      <!-- Pending terrain entries (visibility only) -->
-      <div id="terrainSection" style="display:none;">
-        <div class="section-title">📥 Antre teren k ap tann trete <span id="terrainCount" class="count-pill">0</span></div>
-        <div id="terrainList" class="terrain-list"></div>
-      </div>
-
-      <!-- Incomplete profiles needing follow-up -->
-      <div id="incompleteSection" style="display:none;">
-        <div class="section-title">⚠️ Pwofil enkonplè <span id="incompleteCount" class="count-pill">0</span></div>
-        <div id="incompleteList" class="mgr-list"></div>
-      </div>
-
-      <!-- Due for remise -->
-      <div id="dueSection" style="display:none;">
-        <div class="section-title">🔔 Kliyan pou remiz bonbòn <span id="dueCount" class="count-pill">0</span></div>
-        <div id="dueList" class="mgr-list"></div>
-      </div>
-
-      <!-- All clients overview -->
-      <div class="section-title" style="margin-top:16px;">📋 Tout kliyan (vi jeneral) <span id="allCount" class="count-pill">0</span></div>
-      <div id="allList" class="mgr-list"></div>
-      <div id="emptyState" class="empty-state" style="display:none;">
-        <div class="icon">📊</div>
-        <p>Pa gen done kliyan ankò. Y ap parèt isit la depi sekretè a kòmanse antre yo.</p>
-      </div>
-
-      <div style="height:20px;"></div>
+    <div class="container" style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:70vh; text-align:center; gap:14px;">
+      <img class="brand-logo" src="cleargas.jpg" alt="ClearGas" style="width:72px; height:72px;">
+      <h2 style="margin:8px 0 0; color:var(--navy-900);">Fonksyon pa disponib pou kounye a</h2>
+      <p style="color:var(--ink-soft); font-size:14px; max-width:300px;">Espas Manajè a poko konfigire. Sipèvizyon, done sekretè a ak validasyon dosye final ap ajoute pita.</p>
     </div>
   </div>
 
 </div>
 
 <script src="cleargas-core.js"></script>
-<script src="manager.js"></script>
+<script>
+  CGPinGate.init({ code: '5666', role: 'manager', skipIfSession: true });
+</script>
 </body>
 </html>

@@ -148,16 +148,25 @@ function cgFormatDate(iso) {
 }
 
 /* ============================================================
-   Kliyan · Sik remiz bonbòn & done pataje ant Sekretè / Manajè
+   Kliyan · Istorik acha, pri, ak sik remiz bonbòn
    ============================================================ */
 
 const CG_CYCLE_DAYS = { '25': 30, '50': 70, '100': 140 };
 
-/** Kalkile dat limit remiz la apati dènye dat acha a + kapasite bonbòn */
-function cgRemiseDate(lastPurchaseISO, bottleSize) {
-  if (!lastPurchaseISO) return null;
+// Pri ofisyèl: 25 lb = 2500 HTG. Pri 50 lb ak 100 lb kalkile
+// pwopòsyonèlman (100 HTG/liv) — ajiste isit si gen yon lòt tarif.
+const CG_BOTTLE_PRICE = { '25': 2500, '50': 5000, '100': 10000 };
+
+/** Kalkile pri total pou yon acha */
+function cgPurchaseTotal(bottleSize, quantity) {
+  return (CG_BOTTLE_PRICE[String(bottleSize)] || 0) * (Number(quantity) || 0);
+}
+
+/** Kalkile dat limit remiz la apati yon dat acha + kapasite bonbòn */
+function cgRemiseDate(dateISO, bottleSize) {
+  if (!dateISO) return null;
   const days = CG_CYCLE_DAYS[String(bottleSize)] || 30;
-  const d = new Date(lastPurchaseISO);
+  const d = new Date(dateISO);
   d.setDate(d.getDate() + days);
   return d.toISOString();
 }
@@ -175,15 +184,70 @@ function cgIsProfileComplete(c) {
   return !!(c.fullName && c.phone && c.whatsapp && c.nif && c.gps && c.gps.lat && c.photo);
 }
 
-/** Estati remiz: 'overdue' | 'due-soon' (≤5 jou) | 'ok' | null (pa gen dat acha) */
-function cgRemiseStatus(c) {
-  if (!c.lastPurchaseDate) return null;
-  const remise = cgRemiseDate(c.lastPurchaseDate, c.bottleSize);
+/** Achat ki pi resan an (pou kalkile pwochen dat remiz) */
+function cgLatestPurchase(client) {
+  const list = client.purchases || [];
+  if (!list.length) return null;
+  return [...list].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+}
+
+/** Pwochen dat remiz kliyan an, baze sou dènye acha a */
+function cgClientRemiseDate(client) {
+  const p = cgLatestPurchase(client);
+  if (!p) return null;
+  return cgRemiseDate(p.date, p.bottleSize);
+}
+
+/** Estati remiz: 'overdue' | 'due-soon' (≤5 jou) | 'ok' | null (pa gen acha) */
+function cgRemiseStatus(client) {
+  const remise = cgClientRemiseDate(client);
+  if (!remise) return null;
   const days = cgDaysUntil(remise);
   if (days === null) return null;
   if (days <= 0) return 'overdue';
   if (days <= 5) return 'due-soon';
   return 'ok';
+}
+
+/** Total bonbòn ak lajan depanse pou yon kliyan */
+function cgClientTotals(client) {
+  const list = client.purchases || [];
+  return {
+    totalBottles: list.reduce((s, p) => s + (Number(p.quantity) || 0), 0),
+    totalSpent: list.reduce((s, p) => s + (Number(p.total) || 0), 0),
+    purchaseCount: list.length
+  };
+}
+
+/** Anrejistre yon nouvo acha pou yon kliyan (dat la kaptire otomatikman) */
+function cgAddPurchase(clientId, { bottleSize, quantity, date }) {
+  const list = cgGetClients();
+  const c = list.find(x => x.id === clientId);
+  if (!c) return null;
+  if (!c.purchases) c.purchases = [];
+  const purchase = {
+    id: cgUid(),
+    date: date || new Date().toISOString(),
+    bottleSize: String(bottleSize),
+    quantity: Number(quantity) || 1,
+    unitPrice: CG_BOTTLE_PRICE[String(bottleSize)] || 0,
+    total: cgPurchaseTotal(bottleSize, quantity),
+    remisDone: false
+  };
+  c.purchases.unshift(purchase);
+  c.updatedAt = new Date().toISOString();
+  cgSaveClients(list);
+  return purchase;
+}
+
+/** Koche/dekoche "bonbòn remèt" pou yon acha espesifik */
+function cgToggleRemise(clientId, purchaseId) {
+  const list = cgGetClients();
+  const c = list.find(x => x.id === clientId);
+  if (!c || !c.purchases) return;
+  const p = c.purchases.find(pp => pp.id === purchaseId);
+  if (p) p.remisDone = !p.remisDone;
+  cgSaveClients(list);
 }
 
 function cgGetClients() {
@@ -224,6 +288,49 @@ function cgWhatsappLink(phone, text) {
   const num = cgWhatsappNumber(phone);
   const t = text ? `?text=${encodeURIComponent(text)}` : '';
   return `https://wa.me/${num}${t}`;
+}
+
+/* ============================================================
+   Popup obligatwa pou "enstale" aplikasyon an (tankou yon app natif)
+   Rele cgInstallGate() sèlman sou paj dakèy la (index.html).
+   ============================================================ */
+function cgInstallGate() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const overlay = document.getElementById('installOverlay');
+  if (!overlay) return;
+  if (isStandalone) { overlay.style.display = 'none'; return; }
+
+  overlay.style.display = 'flex';
+  let deferredPrompt = null;
+  const nativeBtn = document.getElementById('installBtnNative');
+  const manualBtn = document.getElementById('installBtnManual');
+  const iosSteps = document.getElementById('installStepsIOS');
+  const androidSteps = document.getElementById('installStepsAndroid');
+
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS && iosSteps) iosSteps.style.display = 'block';
+  else if (androidSteps) androidSteps.style.display = 'block';
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (nativeBtn) nativeBtn.style.display = 'flex';
+  });
+
+  if (nativeBtn) {
+    nativeBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    });
+  }
+
+  window.addEventListener('appinstalled', () => { overlay.style.display = 'none'; });
+
+  if (manualBtn) {
+    manualBtn.addEventListener('click', () => { overlay.style.display = 'none'; });
+  }
 }
 
 /* ---------- Validations (Manajè) ---------- */

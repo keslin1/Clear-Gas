@@ -7,11 +7,8 @@ CGPinGate.init({ code: '2018', role: 'secretaire', skipIfSession: true });
 let currentFilter = 'all';
 let currentSearch = '';
 let editingClientId = null;
-let editingFromTerrainId = null;
 
-/* ---------- Boot ---------- */
 document.addEventListener('DOMContentLoaded', renderAll);
-// Also render once immediately in case DOMContentLoaded already fired (script at end of body)
 renderAll();
 
 function renderAll() {
@@ -35,7 +32,7 @@ function renderStats() {
 function renderDueBanner() {
   const clients = cgGetClients();
   const due = clients
-    .map(c => ({ c, status: cgRemiseStatus(c), days: cgDaysUntil(cgRemiseDate(c.lastPurchaseDate, c.bottleSize)) }))
+    .map(c => ({ c, status: cgRemiseStatus(c), days: cgDaysUntil(cgClientRemiseDate(c)) }))
     .filter(x => x.status === 'overdue' || x.status === 'due-soon')
     .sort((a, b) => a.days - b.days);
 
@@ -43,12 +40,14 @@ function renderDueBanner() {
   const list = document.getElementById('dueList');
   if (!due.length) { banner.style.display = 'none'; return; }
   banner.style.display = 'block';
-  list.innerHTML = due.map(({ c, days }) => `
+  list.innerHTML = due.map(({ c, days }) => {
+    const p = cgLatestPurchase(c);
+    return `
     <div class="due-item">
-      <span>👤 <b>${escapeHtml(c.fullName || 'Kliyan san non')}</b> · ${c.bottleSize} lb</span>
+      <span>👤 <b>${escapeHtml(c.fullName || 'Kliyan san non')}</b> · ${p ? p.bottleSize + ' lb' : ''}</span>
       <span class="due-tag">${days <= 0 ? `Anreta ${Math.abs(days)}j` : `Nan ${days}j`}</span>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
   list.querySelectorAll('.due-item').forEach((el, i) => {
     el.style.cursor = 'pointer';
     el.addEventListener('click', () => openClientSheet(due[i].c.id));
@@ -68,7 +67,7 @@ function renderTerrainInbox() {
       <img src="${e.photo}" alt="">
       <div class="info">
         <b>${escapeHtml(e.clientName)}</b>
-        <span>${escapeHtml(e.clientPhone)} · ${e.bottleSize} lb · ${cgFormatDate(e.timestamp)}</span>
+        <span>${e.bottleSize} lb × ${e.quantity} · ${e.amount.toLocaleString('fr-FR')} HTG · ${cgFormatDate(e.timestamp)}</span>
       </div>
       <button data-convert="${e.id}">Kreye pwofil</button>
     </div>
@@ -81,20 +80,31 @@ function renderTerrainInbox() {
 function convertTerrainEntry(id) {
   const entry = cgGetTerrainEntries().find(e => e.id === id);
   if (!entry) return;
-  editingClientId = cgUid();
-  editingFromTerrainId = id;
-  openSheet({
-    id: editingClientId,
+
+  const client = {
+    id: cgUid(),
     fullName: entry.clientName,
-    phone: entry.clientPhone,
-    whatsapp: entry.clientPhone,
+    phone: '',
+    whatsapp: '',
     nif: '',
-    bottleSize: entry.bottleSize,
-    lastPurchaseDate: entry.timestamp.slice(0, 10),
+    note: entry.note || '',
     gps: entry.gps,
     photo: entry.photo,
-    note: entry.note || ''
-  }, 'Kreye pwofil apati teren');
+    purchases: [{
+      id: cgUid(),
+      date: entry.timestamp,
+      bottleSize: String(entry.bottleSize),
+      quantity: Number(entry.quantity) || 1,
+      unitPrice: CG_BOTTLE_PRICE[String(entry.bottleSize)] || 0,
+      total: entry.amount,
+      remisDone: false
+    }]
+  };
+  cgUpsertClient(client);
+  cgRemoveTerrainEntry(id);
+  renderAll();
+  openClientSheet(client.id);
+  cgToast('Pwofil kreye — konplete enfo ki manke yo (tel, whatsapp, NIF)', 'success');
 }
 
 /* ---------- Search / autocomplete ---------- */
@@ -180,6 +190,7 @@ function renderClientList() {
   listEl.innerHTML = clients.map(c => {
     const complete = cgIsProfileComplete(c);
     const status = cgRemiseStatus(c);
+    const p = cgLatestPurchase(c);
     const initials = (c.fullName || '?').trim().split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase();
     const avatar = c.photo
       ? `<img class="client-avatar" src="${c.photo}" alt="">`
@@ -196,7 +207,7 @@ function renderClientList() {
         ${avatar}
         <div class="client-info">
           <div class="cname">${escapeHtml(c.fullName || 'Kliyan san non')}</div>
-          <div class="cmeta">${statusBadge}${dueBadge}<span>${c.bottleSize ? c.bottleSize + ' lb' : ''}</span></div>
+          <div class="cmeta">${statusBadge}${dueBadge}<span>${p ? p.bottleSize + ' lb' : ''}</span></div>
         </div>
         <div class="client-actions">
           ${c.phone ? `<button class="wa-btn" data-wa="${c.id}">🟢</button>` : ''}
@@ -231,26 +242,22 @@ const overlay = document.getElementById('sheetOverlay');
 
 document.getElementById('btnAddClient').addEventListener('click', () => {
   editingClientId = cgUid();
-  editingFromTerrainId = null;
-  openSheet({ id: editingClientId }, 'Nouvo kliyan');
+  openSheet({ id: editingClientId, purchases: [] }, 'Nouvo kliyan', false);
 });
 
 function openClientSheet(id) {
   const c = cgGetClients().find(x => x.id === id);
   if (!c) return;
   editingClientId = id;
-  editingFromTerrainId = null;
-  openSheet(c, 'Pwofil kliyan');
+  openSheet(c, 'Pwofil kliyan', true);
 }
 
-function openSheet(c, title) {
+function openSheet(c, title, persisted) {
   document.getElementById('sheetTitle').textContent = title;
   document.getElementById('sfFullName').value = c.fullName || '';
   document.getElementById('sfPhone').value = c.phone || '';
   document.getElementById('sfWhatsapp').value = c.whatsapp || '';
   document.getElementById('sfNif').value = c.nif || '';
-  document.getElementById('sfBottleSize').value = c.bottleSize || '25';
-  document.getElementById('sfLastPurchase').value = c.lastPurchaseDate ? c.lastPurchaseDate.slice(0,10) : '';
   document.getElementById('sfNote').value = c.note || '';
 
   const photoImg = document.getElementById('sheetPhoto');
@@ -266,55 +273,143 @@ function openSheet(c, title) {
   }
   window._sheetGps = c.gps || null;
   window._sheetPhoto = c.photo || null;
+  window._sheetPersisted = persisted;
 
-  updateRemiseInfo();
+  document.getElementById('purchaseForm').style.display = 'none';
+  renderPurchaseSection(c);
   overlay.style.display = 'flex';
 }
 
 function closeSheet() {
   overlay.style.display = 'none';
   editingClientId = null;
-  editingFromTerrainId = null;
 }
 document.getElementById('sheetClose').addEventListener('click', closeSheet);
 overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSheet(); });
 
-function updateRemiseInfo() {
-  const size = document.getElementById('sfBottleSize').value;
-  const last = document.getElementById('sfLastPurchase').value;
-  const box = document.getElementById('remiseInfo');
-  if (!last) { box.style.display = 'none'; return; }
-  const remise = cgRemiseDate(last, size);
-  const days = cgDaysUntil(remise);
-  box.style.display = 'block';
-  let tone = 'rgba(46,158,91,.15)', border = 'rgba(46,158,91,.35)', label = `✓ Pwochen remiz: ${cgFormatDate(remise)} (nan ${days} jou)`;
-  if (days <= 0) { tone = 'rgba(225,82,82,.15)'; border='rgba(225,82,82,.4)'; label = `⏰ Dat remiz depase depi ${Math.abs(days)} jou (${cgFormatDate(remise)})`; }
-  else if (days <= 5) { tone = 'rgba(224,166,58,.15)'; border='rgba(224,166,58,.4)'; label = `🔔 Pwochen remiz byento: ${cgFormatDate(remise)} (nan ${days} jou)`; }
-  box.style.background = tone;
-  box.style.borderColor = border;
-  box.textContent = label;
-}
-document.getElementById('sfBottleSize').addEventListener('change', updateRemiseInfo);
-document.getElementById('sfLastPurchase').addEventListener('change', updateRemiseInfo);
+/* ---------- Purchase history rendering ---------- */
+function renderPurchaseSection(c) {
+  const purchases = [...(c.purchases || [])].sort((a,b) => new Date(b.date) - new Date(a.date));
+  document.getElementById('purchaseCount').textContent = purchases.length;
 
+  // Remise info
+  const remiseBox = document.getElementById('remiseInfo');
+  const latest = purchases[0];
+  if (!latest) {
+    remiseBox.style.display = 'none';
+  } else {
+    const remise = cgRemiseDate(latest.date, latest.bottleSize);
+    const days = cgDaysUntil(remise);
+    remiseBox.style.display = 'block';
+    let bg = 'rgba(31,130,72,.08)', border = 'rgba(31,130,72,.3)', label = `✓ Pwochen remiz: ${cgFormatDate(remise)} (nan ${days} jou)`;
+    if (days <= 0) { bg = 'rgba(196,57,47,.08)'; border = 'rgba(196,57,47,.35)'; label = `⏰ Dat remiz depase depi ${Math.abs(days)} jou (${cgFormatDate(remise)})`; }
+    else if (days <= 5) { bg = 'rgba(180,121,15,.08)'; border = 'rgba(180,121,15,.35)'; label = `🔔 Pwochen remiz byento: ${cgFormatDate(remise)} (nan ${days} jou)`; }
+    remiseBox.style.background = bg;
+    remiseBox.style.borderColor = border;
+    remiseBox.textContent = label;
+  }
+
+  // Totals
+  const totalsBox = document.getElementById('purchaseTotals');
+  if (!purchases.length) {
+    totalsBox.style.display = 'none';
+  } else {
+    const totalBottles = purchases.reduce((s,p) => s + (Number(p.quantity)||0), 0);
+    const totalSpent = purchases.reduce((s,p) => s + (Number(p.total)||0), 0);
+    totalsBox.style.display = 'block';
+    totalsBox.textContent = `${totalBottles} bonbòn total · ${totalSpent.toLocaleString('fr-FR')} HTG depanse`;
+  }
+
+  // List
+  const listEl = document.getElementById('purchaseList');
+  const emptyEl = document.getElementById('purchaseEmpty');
+  if (!purchases.length) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+  } else {
+    emptyEl.style.display = 'none';
+    listEl.innerHTML = purchases.map(p => `
+      <div class="purchase-row" data-pid="${p.id}">
+        <div class="pinfo">
+          <b>${p.bottleSize} lb × ${p.quantity} — ${Number(p.total).toLocaleString('fr-FR')} HTG</b>
+          <span>${cgFormatDate(p.date)}${p.remisDone ? ' · Bonbòn remèt ✓' : ''}</span>
+        </div>
+        <button class="pcheck ${p.remisDone ? 'done' : ''}" data-toggle="${p.id}" title="Koche lè bonbòn la remèt">✓</button>
+      </div>
+    `).join('');
+    listEl.querySelectorAll('[data-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cgToggleRemise(editingClientId, btn.getAttribute('data-toggle'));
+        const fresh = cgGetClients().find(x => x.id === editingClientId);
+        if (fresh) renderPurchaseSection(fresh);
+        renderAll();
+      });
+    });
+  }
+
+  // Lock the "new purchase" form until the profile has been saved at least once
+  const lockedMsg = document.getElementById('purchaseLocked');
+  const newBtn = document.getElementById('btnNewPurchase');
+  const stillPersisted = cgGetClients().some(x => x.id === editingClientId);
+  window._sheetPersisted = stillPersisted;
+  if (!stillPersisted) {
+    lockedMsg.style.display = 'block';
+    newBtn.style.display = 'none';
+  } else {
+    lockedMsg.style.display = 'none';
+    newBtn.style.display = 'flex';
+  }
+}
+
+/* ---------- New purchase inline form ---------- */
+function updatePurchasePreview() {
+  const size = document.getElementById('pfBottleSize').value;
+  const qty = Math.max(1, parseInt(document.getElementById('pfQuantity').value, 10) || 1);
+  document.getElementById('pfAmountPreview').textContent =
+    `Total: ${cgPurchaseTotal(size, qty).toLocaleString('fr-FR')} HTG (${size} lb × ${qty})`;
+}
+document.getElementById('pfBottleSize').addEventListener('change', updatePurchasePreview);
+document.getElementById('pfQuantity').addEventListener('input', updatePurchasePreview);
+
+document.getElementById('btnNewPurchase').addEventListener('click', () => {
+  updatePurchasePreview();
+  document.getElementById('purchaseForm').style.display = 'block';
+});
+document.getElementById('pfCancel').addEventListener('click', () => {
+  document.getElementById('purchaseForm').style.display = 'none';
+});
+document.getElementById('pfConfirm').addEventListener('click', () => {
+  if (!editingClientId) return;
+  const size = document.getElementById('pfBottleSize').value;
+  const qty = Math.max(1, parseInt(document.getElementById('pfQuantity').value, 10) || 1);
+  const purchase = cgAddPurchase(editingClientId, { bottleSize: size, quantity: qty });
+  if (!purchase) { cgToast('Anrejistre pwofil la anvan', 'error'); return; }
+  document.getElementById('purchaseForm').style.display = 'none';
+  document.getElementById('pfQuantity').value = '1';
+  const fresh = cgGetClients().find(x => x.id === editingClientId);
+  if (fresh) renderPurchaseSection(fresh);
+  renderAll();
+  cgToast(`Acha anrejistre — ${purchase.total.toLocaleString('fr-FR')} HTG ✓`, 'success');
+});
+
+/* ---------- Save profile fields ---------- */
 document.getElementById('sheetSave').addEventListener('click', () => {
   const fullName = document.getElementById('sfFullName').value.trim();
   if (!fullName) { cgToast('Antre non kliyan an', 'error'); return; }
 
+  const existing = cgGetClients().find(x => x.id === editingClientId);
   const client = {
     id: editingClientId,
     fullName,
     phone: document.getElementById('sfPhone').value.trim(),
     whatsapp: document.getElementById('sfWhatsapp').value.trim(),
     nif: document.getElementById('sfNif').value.trim(),
-    bottleSize: document.getElementById('sfBottleSize').value,
-    lastPurchaseDate: document.getElementById('sfLastPurchase').value || null,
     note: document.getElementById('sfNote').value.trim(),
     gps: window._sheetGps || null,
-    photo: window._sheetPhoto || null
+    photo: window._sheetPhoto || null,
+    purchases: existing ? existing.purchases : []
   };
   cgUpsertClient(client);
-  if (editingFromTerrainId) cgRemoveTerrainEntry(editingFromTerrainId);
   closeSheet();
   renderAll();
   cgToast('Pwofil kliyan anrejistre ✓', 'success');
@@ -323,7 +418,7 @@ document.getElementById('sheetSave').addEventListener('click', () => {
 document.getElementById('sheetDelete').addEventListener('click', () => {
   if (!editingClientId) return;
   if (!cgGetClients().find(c => c.id === editingClientId)) { closeSheet(); return; }
-  if (confirm('Efase pwofil kliyan sa a nèt?')) {
+  if (confirm('Efase pwofil kliyan sa a nèt? Sa ap efase istorik acha li tou.')) {
     cgDeleteClient(editingClientId);
     closeSheet();
     renderAll();
@@ -353,13 +448,12 @@ document.getElementById('btnExportPdf').addEventListener('click', async () => {
 
     clients.forEach((c, idx) => {
       if (idx > 0) doc.addPage();
-      doc.setFillColor(1, 20, 31);
+      doc.setFillColor(31, 130, 72);
       doc.rect(0, 0, pageW, 86, 'F');
       doc.setTextColor(255,255,255);
       doc.setFontSize(18);
       doc.text('ClearGas — Fich Kliyan', 40, 48);
       doc.setFontSize(9);
-      doc.setTextColor(0,169,199);
       doc.text('Rue du Vivier Hall #66 · Distribisyon Gaz Propàn, Sid', 40, 64);
 
       let y = 118;
@@ -370,13 +464,18 @@ document.getElementById('btnExportPdf').addEventListener('click', async () => {
         doc.setFont(undefined, 'normal'); doc.text(String(value || '—'), 190, y);
         y += 22;
       };
+      const totals = cgClientTotals(c);
+      const latest = cgLatestPurchase(c);
       row('Non konplè:', c.fullName);
       row('Telefòn:', c.phone);
       row('WhatsApp:', c.whatsapp);
       row('NIF:', c.nif);
-      row('Bonbòn:', c.bottleSize ? c.bottleSize + ' lb' : null);
-      row('Dènye acha:', c.lastPurchaseDate ? cgFormatDate(c.lastPurchaseDate) : null);
-      if (c.lastPurchaseDate) row('Pwochen remiz:', cgFormatDate(cgRemiseDate(c.lastPurchaseDate, c.bottleSize)));
+      row('Total bonbòn achte:', totals.totalBottles);
+      row('Total depanse:', totals.totalSpent.toLocaleString('fr-FR') + ' HTG');
+      if (latest) {
+        row('Dènye acha:', `${cgFormatDate(latest.date)} — ${latest.bottleSize} lb × ${latest.quantity}`);
+        row('Pwochen remiz:', cgFormatDate(cgRemiseDate(latest.date, latest.bottleSize)));
+      }
       row('GPS:', c.gps ? `${c.gps.lat}, ${c.gps.lng}` : null);
       row('Statiti pwofil:', cgIsProfileComplete(c) ? 'Konplè' : 'Enkonplè');
       row('Nòt:', c.note);

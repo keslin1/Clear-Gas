@@ -3,10 +3,10 @@
   "short_name": "ClearGas",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#01141F",
-  "theme_color": "#01141F",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1F8248",
   "orientation": "portrait",
   "icons": [
-    { "src": "assets/cleargas.jpg", "sizes": "800x800", "type": "image/jpeg", "purpose": "any maskable" }
+    { "src": "cleargas.jpg", "sizes": "800x800", "type": "image/jpeg", "purpose": "any maskable" }
   ]
 }
