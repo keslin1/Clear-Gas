@@ -9,139 +9,15 @@
 <link rel="apple-touch-icon" href="cleargas.jpg">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="cleargas-theme.css">
-<style>
-  #roleScreen{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
-</style>
 </head>
 <body>
 
-<!-- ============ MANDATORY INSTALL GATE ============
-     Pa gen okenn fason pou pase l san w pa "enstale" oswa
-     konfime enstalasyon an — se premye bagay ki parèt. -->
-<div id="installOverlay" class="install-overlay" style="display:none;">
-  <img class="brand-logo" src="cleargas.jpg" alt="ClearGas" style="width:88px; height:88px;">
-  <h2>Enstale ClearGas</h2>
-  <p>Pou aplikasyon an mache tankou yon vrè app sou telefòn ou (san bawo navigatè, ak ikòn sou ekran dakèy la), ou dwe enstale l anvan ou kontinye.</p>
-
-  <div class="install-steps" id="installStepsAndroid" style="display:none;">
-    <li>1. Peze bouton <b>Enstale</b> anba a</li>
-    <li>2. Konfime nan ti fenèt navigatè a</li>
-    <li>3. Louvri ClearGas apati ikòn ki parèt sou ekran dakèy ou</li>
-  </div>
-  <div class="install-steps" id="installStepsIOS" style="display:none;">
-    <li>1. Peze bouton <b>Pataje</b> ⬆️ anba navigatè Safari a</li>
-    <li>2. Chwazi <b>"Ajoute sou ekran dakèy"</b></li>
-    <li>3. Peze <b>Ajoute</b>, epi peze bouton anba a pou konfime</li>
-  </div>
-
-  <button class="btn btn-green" id="installBtnNative" style="display:none;">⬇️ Enstale aplikasyon an</button>
-  <button class="btn btn-primary" id="installBtnManual">✅ Mwen fin enstale l — Kontinye</button>
-</div>
-
-<div class="app-shell">
-
-  <!-- ============ STEP 1 : ROLE SELECTION ============ -->
-  <div id="roleScreen">
-    <div class="statusbar"><span></span><span></span></div>
-    <div class="menu-header" style="padding-top:36px;">
-      <img class="brand-logo" src="cleargas.jpg" alt="ClearGas" style="width:82px; height:82px; margin:0 auto;">
-      <div class="name" style="margin-top:10px;">ClearGas</div>
-      <div class="sub">Distribisyon Gaz Propàn · Sid</div>
-    </div>
-
-    <div class="menu-list">
-      <button class="menu-card" style="text-align:left;" data-role="livreur">
-        <div class="menu-card__icon" style="background:rgba(0,169,199,.14); color:var(--cerulean-600);">🚚</div>
-        <div>
-          <div class="menu-card__title">Espas Livrè</div>
-          <div class="menu-card__sub">Kaptire GPS, foto & voye enfo teren</div>
-        </div>
-        <div class="menu-card__chev">›</div>
-      </button>
-
-      <button class="menu-card" style="text-align:left;" data-role="secretaire">
-        <div class="menu-card__icon" style="background:rgba(31,130,72,.14); color:var(--green-300);">🗂️</div>
-        <div>
-          <div class="menu-card__title">Espas Sekretè</div>
-          <div class="menu-card__sub">Dosye kliyan & remiz bonbòn</div>
-        </div>
-        <div class="menu-card__chev">›</div>
-      </button>
-
-      <button class="menu-card" style="text-align:left;" data-role="manager">
-        <div class="menu-card__icon" style="background:rgba(180,121,15,.14); color:var(--warn);">📊</div>
-        <div>
-          <div class="menu-card__title">Espas Manajè</div>
-          <div class="menu-card__sub">Sipèvizyon (byento disponib)</div>
-        </div>
-        <div class="menu-card__chev">›</div>
-      </button>
-    </div>
-
-    <div class="footer-signature">ClearGas · Rue du Vivier Hall #66</div>
-  </div>
-
-  <!-- ============ STEP 2 : PIN ============ -->
-  <div id="pinScreen" class="pin-screen" style="display:none; transition:opacity .2s;">
-    <div class="statusbar" style="width:100%; padding:0;"><span></span><span></span></div>
-    <div style="margin-top:6px;">
-      <div class="clock" id="pinClock">--:--</div>
-      <div class="date" id="pinDate">—</div>
-    </div>
-
-    <img class="brand-logo" src="cleargas.jpg" alt="ClearGas" style="width:64px; height:64px; margin:2px auto 0;">
-    <div class="name" id="pinName">—</div>
-    <div class="role-tag" id="pinRoleTag">—</div>
-    <div class="prompt">Antre kòd 4 chif la</div>
-
-    <div class="pin-dots" id="pinDots"></div>
-
-    <div class="keypad">
-      <button data-key="1">1</button>
-      <button data-key="2">2<small>ABC</small></button>
-      <button data-key="3">3<small>DEF</small></button>
-      <button data-key="4">4<small>GHI</small></button>
-      <button data-key="5">5<small>JKL</small></button>
-      <button data-key="6">6<small>MNO</small></button>
-      <button data-key="7">7<small>PQRS</small></button>
-      <button data-key="8">8<small>TUV</small></button>
-      <button data-key="9">9<small>WXYZ</small></button>
-      <button class="ghost" id="pinCancel">Anile</button>
-      <button data-key="0">0</button>
-      <button class="ghost" data-key="back">⌫</button>
-    </div>
-
-    <div class="footer-signature">CLEARGAS · TERMINAL SID</div>
-  </div>
-
+<div id="installOverlay" class="install-overlay">
+  <img class="brand-logo" src="cleargas.jpg" alt="ClearGas" style="width:120px; height:120px;">
+  <button class="btn btn-green" id="installBtn" style="max-width:280px; margin-top:8px;">⬇️ Telechaje Aplikasyon an</button>
 </div>
 
 <script src="cleargas-core.js"></script>
-<script>
-  cgInstallGate();
-
-  const ROLES = {
-    livreur:    { code:'2000', name:'Livrè',   roleTag:'Espas Teren',   dest:'livreur.html' },
-    secretaire: { code:'2018', name:'Sekretè', roleTag:'Espas Biwo',    dest:'secretaire.html' },
-    manager:    { code:'5666', name:'Manajè',  roleTag:'Espas Sipèvizyon', dest:'manager.html' }
-  };
-
-  document.querySelectorAll('[data-role]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const r = ROLES[btn.getAttribute('data-role')];
-      document.getElementById('roleScreen').style.display = 'none';
-      const pinScreen = document.getElementById('pinScreen');
-      pinScreen.style.display = 'flex';
-      document.getElementById('pinName').textContent = r.name;
-      document.getElementById('pinRoleTag').textContent = r.roleTag;
-      CGPinGate.init({ code: r.code, role: btn.getAttribute('data-role'), redirectTo: r.dest });
-    });
-  });
-
-  document.getElementById('pinCancel').addEventListener('click', () => {
-    document.getElementById('pinScreen').style.display = 'none';
-    document.getElementById('roleScreen').style.display = 'flex';
-  });
-</script>
+<script>cgInstallGate();</script>
 </body>
 </html>

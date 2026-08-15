@@ -14,7 +14,6 @@ renderAll();
 function renderAll() {
   renderStats();
   renderDueBanner();
-  renderTerrainInbox();
   renderClientList();
 }
 
@@ -24,7 +23,7 @@ function renderStats() {
   const complete = clients.filter(cgIsProfileComplete).length;
   const due = clients.filter(c => ['overdue','due-soon'].includes(cgRemiseStatus(c))).length;
   document.getElementById('statTotal').textContent = clients.length;
-  document.getElementById('statComplete').textContent = complete;
+  document.getElementById('statMonthlySales').textContent = cgMonthlySales().toLocaleString('fr-FR') + ' HTG';
   document.getElementById('statIncomplete').textContent = clients.length - complete;
   document.getElementById('statDue').textContent = due;
 }
@@ -52,59 +51,6 @@ function renderDueBanner() {
     el.style.cursor = 'pointer';
     el.addEventListener('click', () => openClientSheet(due[i].c.id));
   });
-}
-
-/* ---------- Terrain inbox ---------- */
-function renderTerrainInbox() {
-  const entries = cgGetTerrainEntries();
-  const wrap = document.getElementById('terrainInbox');
-  const list = document.getElementById('terrainList');
-  document.getElementById('terrainCount').textContent = entries.length;
-  if (!entries.length) { wrap.style.display = 'none'; return; }
-  wrap.style.display = 'block';
-  list.innerHTML = entries.map(e => `
-    <div class="terrain-card" data-id="${e.id}">
-      <img src="${e.photo}" alt="">
-      <div class="info">
-        <b>${escapeHtml(e.clientName)}</b>
-        <span>${e.bottleSize} lb × ${e.quantity} · ${e.amount.toLocaleString('fr-FR')} HTG · ${cgFormatDate(e.timestamp)}</span>
-      </div>
-      <button data-convert="${e.id}">Kreye pwofil</button>
-    </div>
-  `).join('');
-  list.querySelectorAll('[data-convert]').forEach(btn => {
-    btn.addEventListener('click', () => convertTerrainEntry(btn.getAttribute('data-convert')));
-  });
-}
-
-function convertTerrainEntry(id) {
-  const entry = cgGetTerrainEntries().find(e => e.id === id);
-  if (!entry) return;
-
-  const client = {
-    id: cgUid(),
-    fullName: entry.clientName,
-    phone: '',
-    whatsapp: '',
-    nif: '',
-    note: entry.note || '',
-    gps: entry.gps,
-    photo: entry.photo,
-    purchases: [{
-      id: cgUid(),
-      date: entry.timestamp,
-      bottleSize: String(entry.bottleSize),
-      quantity: Number(entry.quantity) || 1,
-      unitPrice: CG_BOTTLE_PRICE[String(entry.bottleSize)] || 0,
-      total: entry.amount,
-      remisDone: false
-    }]
-  };
-  cgUpsertClient(client);
-  cgRemoveTerrainEntry(id);
-  renderAll();
-  openClientSheet(client.id);
-  cgToast('Pwofil kreye — konplete enfo ki manke yo (tel, whatsapp, NIF)', 'success');
 }
 
 /* ---------- Search / autocomplete ---------- */
@@ -245,6 +191,25 @@ document.getElementById('btnAddClient').addEventListener('click', () => {
   openSheet({ id: editingClientId, purchases: [] }, 'Nouvo kliyan', false);
 });
 
+/* ---------- Photo upload (fichye telefòn nan) ---------- */
+document.getElementById('photoUploadTrigger').addEventListener('click', () => {
+  document.getElementById('sfPhotoInput').click();
+});
+document.getElementById('sfPhotoInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    window._sheetPhoto = ev.target.result;
+    const img = document.getElementById('sheetPhoto');
+    img.src = window._sheetPhoto;
+    img.style.display = 'block';
+    document.getElementById('sheetPhotoEmpty').style.display = 'none';
+    cgToast('Foto ajoute ✓', 'success');
+  };
+  reader.readAsDataURL(file);
+});
+
 function openClientSheet(id) {
   const c = cgGetClients().find(x => x.id === id);
   if (!c) return;
@@ -265,13 +230,11 @@ function openSheet(c, title, persisted) {
   if (c.photo) { photoImg.src = c.photo; photoImg.style.display = 'block'; photoEmpty.style.display = 'none'; }
   else { photoImg.style.display = 'none'; photoEmpty.style.display = 'flex'; }
 
-  const gpsWrap = document.getElementById('sfGpsDisplay');
-  if (c.gps && c.gps.lat) {
-    gpsWrap.innerHTML = `<span>${c.gps.lat}, ${c.gps.lng}</span><a href="${c.gps.mapsLink}" target="_blank" style="color:var(--green-300); font-weight:700; font-size:12px;">Kat ↗</a>`;
-  } else {
-    gpsWrap.innerHTML = `<span>Pa kaptire nan teren ankò</span>`;
-  }
-  window._sheetGps = c.gps || null;
+  const gpsInput = document.getElementById('sfGpsLink');
+  const gpsOpenLink = document.getElementById('sfGpsLinkOpen');
+  gpsInput.value = c.gpsLink || '';
+  updateGpsLinkButton();
+
   window._sheetPhoto = c.photo || null;
   window._sheetPersisted = persisted;
 
@@ -279,6 +242,14 @@ function openSheet(c, title, persisted) {
   renderPurchaseSection(c);
   overlay.style.display = 'flex';
 }
+
+function updateGpsLinkButton() {
+  const val = document.getElementById('sfGpsLink').value.trim();
+  const link = document.getElementById('sfGpsLinkOpen');
+  if (val) { link.href = val; link.style.display = 'inline-block'; }
+  else { link.style.display = 'none'; }
+}
+document.getElementById('sfGpsLink').addEventListener('input', updateGpsLinkButton);
 
 function closeSheet() {
   overlay.style.display = 'none';
@@ -405,7 +376,7 @@ document.getElementById('sheetSave').addEventListener('click', () => {
     whatsapp: document.getElementById('sfWhatsapp').value.trim(),
     nif: document.getElementById('sfNif').value.trim(),
     note: document.getElementById('sfNote').value.trim(),
-    gps: window._sheetGps || null,
+    gpsLink: document.getElementById('sfGpsLink').value.trim(),
     photo: window._sheetPhoto || null,
     purchases: existing ? existing.purchases : []
   };
@@ -476,7 +447,7 @@ document.getElementById('btnExportPdf').addEventListener('click', async () => {
         row('Dènye acha:', `${cgFormatDate(latest.date)} — ${latest.bottleSize} lb × ${latest.quantity}`);
         row('Pwochen remiz:', cgFormatDate(cgRemiseDate(latest.date, latest.bottleSize)));
       }
-      row('GPS:', c.gps ? `${c.gps.lat}, ${c.gps.lng}` : null);
+      row('GPS:', c.gpsLink || null);
       row('Statiti pwofil:', cgIsProfileComplete(c) ? 'Konplè' : 'Enkonplè');
       row('Nòt:', c.note);
 
