@@ -267,18 +267,47 @@ function cgGetClients() {
   return JSON.parse(localStorage.getItem(CLEARGAS.STORAGE_KEYS.clients) || '[]');
 }
 function cgSaveClients(list) {
-  localStorage.setItem(CLEARGAS.STORAGE_KEYS.clients, JSON.stringify(list));
+  try {
+    localStorage.setItem(CLEARGAS.STORAGE_KEYS.clients, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    console.error('cgSaveClients failed:', e);
+    return false;
+  }
 }
 function cgUpsertClient(client) {
   const list = cgGetClients();
   const i = list.findIndex(c => c.id === client.id);
   client.updatedAt = new Date().toISOString();
   if (i >= 0) list[i] = client; else { client.createdAt = client.createdAt || client.updatedAt; list.push(client); }
-  cgSaveClients(list);
+  const ok = cgSaveClients(list);
+  if (!ok) return null; // plen memwa (localStorage) — sonje konprese foto anvan
   return client;
 }
 function cgDeleteClient(id) {
   cgSaveClients(cgGetClients().filter(c => c.id !== id));
+}
+
+/** Konprese/redimansyone yon imaj (dataURL) anvan nou anrejistre l nan
+    localStorage — sa anpeche foto kamera a (souvan 3-5 Mo) plen espas
+    5 Mo browser la bay san mesaj erè. Retounen yon Promise<dataURL>. */
+function cgCompressImage(dataUrl, maxDim = 900, quality = 0.72) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) { height = Math.round(height * (maxDim / width)); width = maxDim; }
+        else { width = Math.round(width * (maxDim / height)); height = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl); // si sa echwe, itilize orijinal la
+    img.src = dataUrl;
+  });
 }
 
 /** Netwaye yon nimewo telefòn pou fòma entènasyonal WhatsApp (default Ayiti +509) */

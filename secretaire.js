@@ -23,9 +23,10 @@ function renderStats() {
   const complete = clients.filter(cgIsProfileComplete).length;
   const due = clients.filter(c => ['overdue','due-soon'].includes(cgRemiseStatus(c))).length;
   document.getElementById('statTotal').textContent = clients.length;
-  document.getElementById('statMonthlySales').textContent = cgMonthlySales().toLocaleString('fr-FR') + ' HTG';
+  document.getElementById('statComplete').textContent = complete;
   document.getElementById('statIncomplete').textContent = clients.length - complete;
   document.getElementById('statDue').textContent = due;
+  document.getElementById('salesAmount').textContent = cgMonthlySales().toLocaleString('fr-FR') + ' HTG';
 }
 
 function renderDueBanner() {
@@ -199,8 +200,9 @@ document.getElementById('sfPhotoInput').addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
-    window._sheetPhoto = ev.target.result;
+  reader.onload = async (ev) => {
+    const compressed = await cgCompressImage(ev.target.result, 900, 0.72);
+    window._sheetPhoto = compressed;
     const img = document.getElementById('sheetPhoto');
     img.src = window._sheetPhoto;
     img.style.display = 'block';
@@ -380,7 +382,11 @@ document.getElementById('sheetSave').addEventListener('click', () => {
     photo: window._sheetPhoto || null,
     purchases: existing ? existing.purchases : []
   };
-  cgUpsertClient(client);
+  const saved = cgUpsertClient(client);
+  if (!saved) {
+    cgToast('Pa gen ase espas pou anrejistre — foto a twò gwo. Eseye yon lòt foto.', 'error');
+    return;
+  }
   closeSheet();
   renderAll();
   cgToast('Pwofil kliyan anrejistre ✓', 'success');
